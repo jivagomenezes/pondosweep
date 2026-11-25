@@ -9,15 +9,15 @@ enum FileCategory: Int, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .apps: "Apps e jogos"
-        case .videos: "Vídeos"
-        case .audio: "Música e áudio"
-        case .images: "Fotos e imagens"
-        case .documents: "Documentos"
-        case .archives: "Instaladores e compactados"
-        case .dev: "Código e dependências"
-        case .cache: "Caches"
-        case .other: "Outros"
+        case .apps: L("Apps & games", "Apps e jogos")
+        case .videos: L("Videos", "Vídeos")
+        case .audio: L("Music & audio", "Música e áudio")
+        case .images: L("Photos & images", "Fotos e imagens")
+        case .documents: L("Documents", "Documentos")
+        case .archives: L("Installers & archives", "Instaladores e compactados")
+        case .dev: L("Code & dependencies", "Código e dependências")
+        case .cache: L("Caches", "Caches")
+        case .other: L("Other", "Outros")
         }
     }
 
@@ -239,7 +239,8 @@ enum Fmt {
     static func percent(_ part: Int64, of total: Int64) -> String {
         guard total > 0 else { return "0%" }
         let p = Double(part) / Double(total) * 100
-        return p < 0.1 ? "<0,1%" : String(format: "%.1f%%", p).replacingOccurrences(of: ".", with: ",")
+        let style = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(1))
+        return p < 0.1 ? "<" + (0.001).formatted(style) : (p / 100).formatted(style)
     }
 
     static func count(_ n: Int) -> String {

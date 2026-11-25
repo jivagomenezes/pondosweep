@@ -1,6 +1,6 @@
 # Espaço
 
-App de Mac (SwiftUI + Liquid Glass, macOS 26+) para ver o que ocupa espaço no disco.
+App de Mac (SwiftUI + Liquid Glass, macOS 26+) para ver o que ocupa espaço no disco. Interface em inglês por padrão e em português quando o Mac está em português (`L("en", "pt")` em `L10n.swift`).
 
 - **Mapa de blocos (treemap):** cada bloco é proporcional ao tamanho. Mostra 2 níveis de pastas. Duplo clique abre a pasta, clique seleciona, botão direito mostra as ações.
 - **Lista em árvore** com barras de proporção (estilo TreeSize) e aba **Maiores arquivos**.

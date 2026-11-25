@@ -31,17 +31,30 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>1</string>
 <key>CFBundleShortVersionString</key><string>1.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>pt-BR</string><string>pt-PT</string><string>pt</string></array>
+<key>CFBundleAllowMixedLocalizations</key><true/>
 <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
-<key>NSDesktopFolderUsageDescription</key><string>Medir quanto espaço os arquivos da Mesa ocupam.</string>
-<key>NSDocumentsFolderUsageDescription</key><string>Medir quanto espaço os seus Documentos ocupam.</string>
-<key>NSDownloadsFolderUsageDescription</key><string>Medir quanto espaço os seus Downloads ocupam.</string>
-<key>NSRemovableVolumesUsageDescription</key><string>Medir o espaço em discos externos que você escolher.</string>
-<key>NSNetworkVolumesUsageDescription</key><string>Medir o espaço em discos de rede que você escolher.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Measure how much space your Desktop files use.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Measure how much space your Documents use.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Measure how much space your Downloads use.</string>
+<key>NSRemovableVolumesUsageDescription</key><string>Measure space on external drives you choose.</string>
+<key>NSNetworkVolumesUsageDescription</key><string>Measure space on network drives you choose.</string>
 </dict></plist>
 PLIST
+for lp in pt pt-BR pt-PT; do
+  mkdir -p "$APP/Contents/Resources/$lp.lproj"
+  cat > "$APP/Contents/Resources/$lp.lproj/InfoPlist.strings" <<'STR'
+"NSDesktopFolderUsageDescription" = "Medir quanto espaço os arquivos da Mesa ocupam.";
+"NSDocumentsFolderUsageDescription" = "Medir quanto espaço os seus Documentos ocupam.";
+"NSDownloadsFolderUsageDescription" = "Medir quanto espaço os seus Downloads ocupam.";
+"NSRemovableVolumesUsageDescription" = "Medir o espaço em discos externos que você escolher.";
+"NSNetworkVolumesUsageDescription" = "Medir o espaço em discos de rede que você escolher.";
+STR
+done
+mkdir -p "$APP/Contents/Resources/en.lproj"
 codesign --force --deep --sign - --identifier pt.local.Espaco "$APP"
 echo "App criado em $APP"
 

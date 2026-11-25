@@ -17,11 +17,11 @@ struct EspacoApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(after: .newItem) {
-                Button("Escolher pasta…") { model.chooseFolder() }
+                Button(L("Choose Folder…", "Escolher pasta…")) { model.chooseFolder() }
                     .keyboardShortcut("o")
-                Button("Analisar de novo") { model.rescan() }
+                Button(L("Analyze Again", "Analisar de novo")) { model.rescan() }
                     .keyboardShortcut("r")
-                Button("Pasta de cima") { model.goUp() }
+                Button(L("Enclosing Folder", "Pasta de cima")) { model.goUp() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
             }
         }

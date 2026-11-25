@@ -23,7 +23,7 @@ struct ContentView: View {
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 Button { model.goUp() } label: { Image(systemName: "chevron.left") }
-                    .help("Voltar para a pasta de cima")
+                    .help(L("Go to the enclosing folder", "Voltar para a pasta de cima"))
                     .disabled(model.current?.parent == nil)
             }
             ToolbarItem(placement: .principal) {
@@ -31,25 +31,25 @@ struct ContentView: View {
             }
             ToolbarItemGroup(placement: .primaryAction) {
                 if model.state == .scanning {
-                    Button("Parar", systemImage: "stop.fill") { model.cancelScan() }
+                    Button(L("Stop", "Parar"), systemImage: "stop.fill") { model.cancelScan() }
                 } else {
-                    Button("Analisar de novo", systemImage: "arrow.clockwise") { model.rescan() }
+                    Button(L("Analyze Again", "Analisar de novo"), systemImage: "arrow.clockwise") { model.rescan() }
                         .disabled(model.location == nil)
                 }
-                Button("Detalhes", systemImage: "sidebar.trailing") { showInspector.toggle() }
+                Button(L("Details", "Detalhes"), systemImage: "sidebar.trailing") { showInspector.toggle() }
             }
         }
         .confirmationDialog(
-            "Mover para a Lixeira?",
+            L("Move to Trash?", "Mover para a Lixeira?"),
             isPresented: Binding(get: { model.pendingTrash != nil }, set: { if !$0 { model.pendingTrash = nil } }),
             presenting: model.pendingTrash
         ) { node in
-            Button("Mover “\(node.name)” para a Lixeira", role: .destructive) { model.performTrash() }
-            Button("Cancelar", role: .cancel) { model.pendingTrash = nil }
+            Button(L("Move “\(node.name)” to Trash", "Mover “\(node.name)” para a Lixeira"), role: .destructive) { model.performTrash() }
+            Button(L("Cancel", "Cancelar"), role: .cancel) { model.pendingTrash = nil }
         } message: { node in
-            Text("\(Fmt.bytes(node.size)) · \(node.path)\n\nVocê pode recuperar pela Lixeira até esvaziá-la.")
+            Text(L("\(Fmt.bytes(node.size)) · \(node.path)\n\nYou can restore it from the Trash until you empty it.", "\(Fmt.bytes(node.size)) · \(node.path)\n\nVocê pode recuperar pela Lixeira até esvaziá-la."))
         }
-        .alert("Algo deu errado",
+        .alert(L("Something went wrong", "Algo deu errado"),
                isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } })) {
             Button("OK") { model.lastError = nil }
         } message: {
@@ -66,7 +66,7 @@ struct SidebarView: View {
     var body: some View {
         @Bindable var model = model
         List {
-            Section("Analisar") {
+            Section(L("Analyze", "Analisar")) {
                 ForEach(ScanLocation.presets) { loc in
                     Button {
                         model.scan(loc)
@@ -86,18 +86,18 @@ struct SidebarView: View {
                 Button {
                     model.chooseFolder()
                 } label: {
-                    Label("Escolher pasta…", systemImage: "folder.badge.plus")
+                    Label(L("Choose Folder…", "Escolher pasta…"), systemImage: "folder.badge.plus")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .padding(.vertical, 3)
             }
-            Section("Opções") {
+            Section(L("Options", "Opções")) {
                 Toggle(isOn: $model.options.includeCloudStorage) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Incluir Google Drive e OneDrive")
-                        Text("Mais lento; só conta o que está baixado")
+                        Text(L("Include Google Drive & OneDrive", "Incluir Google Drive e OneDrive"))
+                        Text(L("Slower; only counts downloaded files", "Mais lento; só conta o que está baixado"))
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                 }
@@ -127,9 +127,9 @@ struct DiskCard: View {
                 CapacityBar(used: v.used, total: v.total)
                     .frame(height: 8)
                 HStack {
-                    Text("\(Fmt.bytes(v.used)) usados").font(.caption)
+                    Text(L("\(Fmt.bytes(v.used)) used", "\(Fmt.bytes(v.used)) usados")).font(.caption)
                     Spacer()
-                    Text("\(Fmt.bytes(v.available)) livres").font(.caption.weight(.semibold))
+                    Text(L("\(Fmt.bytes(v.available)) free", "\(Fmt.bytes(v.available)) livres")).font(.caption.weight(.semibold))
                         .foregroundStyle(v.available < v.total / 10 ? .red : .green)
                 }
                 .foregroundStyle(.secondary)
@@ -244,15 +244,15 @@ struct WelcomeView: View {
                 .font(.system(size: 54, weight: .light))
                 .foregroundStyle(LinearGradient(colors: [.cyan, .purple], startPoint: .top, endPoint: .bottom))
             VStack(spacing: 6) {
-                Text("O que está ocupando seu Mac?")
+                Text(L("What’s taking up space on your Mac?", "O que está ocupando seu Mac?"))
                     .font(.largeTitle.weight(.semibold))
-                Text("Escolha um lugar para analisar. Nada é apagado sem você confirmar.")
+                Text(L("Pick a place to analyze. Nothing is deleted without your confirmation.", "Escolha um lugar para analisar. Nada é apagado sem você confirmar."))
                     .foregroundStyle(.secondary)
             }
             if let v = model.volume {
                 VStack(spacing: 8) {
                     CapacityBar(used: v.used, total: v.total).frame(width: 360, height: 10)
-                    Text("\(Fmt.bytes(v.used)) usados de \(Fmt.bytes(v.total)) · \(Fmt.bytes(v.available)) livres")
+                    Text(L("\(Fmt.bytes(v.used)) used of \(Fmt.bytes(v.total)) · \(Fmt.bytes(v.available)) free", "\(Fmt.bytes(v.used)) usados de \(Fmt.bytes(v.total)) · \(Fmt.bytes(v.available)) livres"))
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
@@ -272,7 +272,7 @@ struct WelcomeView: View {
                     }
                 }
             }
-            Button("Escolher outra pasta…", systemImage: "folder") { model.chooseFolder() }
+            Button(L("Choose Another Folder…", "Escolher outra pasta…"), systemImage: "folder") { model.chooseFolder() }
                 .buttonStyle(.glass)
         }
         .padding(40)
@@ -285,13 +285,13 @@ struct ScanningView: View {
     var body: some View {
         VStack(spacing: 18) {
             ProgressView().controlSize(.large)
-            Text("Analisando \(model.location?.title ?? "")…")
+            Text(L("Analyzing \(model.location?.title ?? "")…", "Analisando \(model.location?.title ?? "")…"))
                 .font(.title2.weight(.semibold))
             HStack(spacing: 28) {
-                StatView(value: Fmt.count(model.scannedFiles), label: "arquivos")
-                StatView(value: Fmt.bytes(model.scannedBytes), label: "contados")
+                StatView(value: Fmt.count(model.scannedFiles), label: L("files", "arquivos"))
+                StatView(value: Fmt.bytes(model.scannedBytes), label: L("counted", "contados"))
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    StatView(value: "\(Int(Date().timeIntervalSince(model.scanStarted)))s", label: "tempo")
+                    StatView(value: "\(Int(Date().timeIntervalSince(model.scanStarted)))s", label: L("time", "tempo"))
                 }
             }
             Text(model.currentPath)
@@ -300,7 +300,7 @@ struct ScanningView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(maxWidth: 520)
-            Button("Parar", role: .cancel) { model.cancelScan() }
+            Button(L("Stop", "Parar"), role: .cancel) { model.cancelScan() }
                 .buttonStyle(.glass)
         }
         .padding(36)
@@ -325,10 +325,10 @@ struct AccessBanner: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "lock.shield").foregroundStyle(.orange)
-            Text("\(model.unreadableCount) pastas não puderam ser lidas. Para ver tudo, dê **Acesso Total ao Disco** ao Espaço e analise de novo.")
+            Text(.init(L("\(model.unreadableCount) folders couldn’t be read. To see everything, give Espaço **Full Disk Access** and analyze again.", "\(model.unreadableCount) pastas não puderam ser lidas. Para ver tudo, dê **Acesso Total ao Disco** ao Espaço e analise de novo.")))
                 .font(.callout)
             Spacer()
-            Button("Abrir Ajustes") { model.openFullDiskAccessSettings() }
+            Button(L("Open Settings", "Abrir Ajustes")) { model.openFullDiskAccessSettings() }
                 .buttonStyle(.glass)
         }
         .padding(.horizontal, 14)
@@ -353,16 +353,16 @@ struct SummaryStrip: View {
                 Text(Fmt.bytes(node.size)).font(.system(size: 30, weight: .bold, design: .rounded))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(node.name).font(.headline).lineLimit(1)
-                    Text("\(Fmt.count(node.fileCount)) arquivos").font(.caption).foregroundStyle(.secondary)
+                    Text(L("\(Fmt.count(node.fileCount)) files", "\(Fmt.count(node.fileCount)) arquivos")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if model.location?.id == "mac", node === model.root, let v = model.volume {
                     let hidden = max(0, v.used - node.size)
                     VStack(alignment: .trailing, spacing: 1) {
-                        Text("\(Fmt.bytes(hidden)) fora da análise").font(.callout.weight(.semibold))
-                        Text("macOS, snapshots e pastas sem acesso").font(.caption).foregroundStyle(.secondary)
+                        Text(L("\(Fmt.bytes(hidden)) not analyzed", "\(Fmt.bytes(hidden)) fora da análise")).font(.callout.weight(.semibold))
+                        Text(L("macOS, snapshots and protected folders", "macOS, snapshots e pastas sem acesso")).font(.caption).foregroundStyle(.secondary)
                     }
-                    .help("Diferença entre o espaço usado no disco e o que o app conseguiu ler: sistema, snapshots locais do Time Machine, memória virtual e pastas protegidas.")
+                    .help(L("Difference between the space used on disk and what the app could read: macOS itself, local Time Machine snapshots, virtual memory and protected folders.", "Diferença entre o espaço usado no disco e o que o app conseguiu ler: sistema, snapshots locais do Time Machine, memória virtual e pastas protegidas."))
                 }
             }
             GeometryReader { g in
@@ -407,8 +407,8 @@ struct InspectorView: View {
                 SelectionCard(node: n)
             }
             Picker("", selection: $tab) {
-                Text("Pastas").tag(0)
-                Text("Maiores arquivos").tag(1)
+                Text(L("Folders", "Pastas")).tag(0)
+                Text(L("Largest Files", "Maiores arquivos")).tag(1)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -421,8 +421,8 @@ struct InspectorView: View {
                     LargestFilesList(node: cur)
                 }
             } else {
-                ContentUnavailableView("Nada analisado ainda", systemImage: "chart.bar.doc.horizontal",
-                                       description: Text("Escolha um lugar na barra lateral."))
+                ContentUnavailableView(L("Nothing analyzed yet", "Nada analisado ainda"), systemImage: "chart.bar.doc.horizontal",
+                                       description: Text(L("Pick a place in the sidebar.", "Escolha um lugar na barra lateral.")))
             }
         }
         .padding(.top, 10)
@@ -447,24 +447,24 @@ struct SelectionCard: View {
             HStack {
                 Label(Fmt.bytes(node.size), systemImage: "scalemass").font(.callout.weight(.semibold))
                 if let p = node.parent {
-                    Text("· \(Fmt.percent(node.size, of: p.size)) de \(p.name)")
+                    Text(L("· \(Fmt.percent(node.size, of: p.size)) of \(p.name)", "· \(Fmt.percent(node.size, of: p.size)) de \(p.name)"))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
             }
             if node.isDirectory {
-                Text("\(Fmt.count(node.fileCount)) arquivos\(node.unreadable ? " · sem permissão de leitura" : "")")
+                Text(L("\(Fmt.count(node.fileCount)) files", "\(Fmt.count(node.fileCount)) arquivos") + (node.unreadable ? L(" · no read permission", " · sem permissão de leitura") : ""))
                     .font(.caption).foregroundStyle(.secondary)
             }
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
                     if node.canDrillDown {
-                        Button("Abrir", systemImage: "arrow.down.right.circle") { model.open(node) }
+                        Button(L("Open", "Abrir"), systemImage: "arrow.down.right.circle") { model.open(node) }
                     }
                     Button("Finder", systemImage: "magnifyingglass") { model.revealInFinder(node) }
                     Spacer()
                     if model.canTrash(node) {
-                        Button("Lixeira", systemImage: "trash", role: .destructive) { model.confirmTrash(node) }
+                        Button(L("Trash", "Lixeira"), systemImage: "trash", role: .destructive) { model.confirmTrash(node) }
                             .tint(.red)
                     }
                 }
@@ -574,7 +574,7 @@ struct LargestFilesList: View {
     private func relativePath(_ dir: FileNode) -> String {
         let base = node.path
         let p = dir.path
-        if p == base { return "nesta pasta" }
+        if p == base { return L("in this folder", "nesta pasta") }
         return p.hasPrefix(base + "/") ? String(p.dropFirst(base.count + 1)) : p
     }
 }
@@ -585,17 +585,17 @@ struct ItemActions: View {
 
     var body: some View {
         if node.canDrillDown {
-            Button("Abrir no mapa", systemImage: "arrow.down.right.circle") { model.open(node) }
+            Button(L("Open in Map", "Abrir no mapa"), systemImage: "arrow.down.right.circle") { model.open(node) }
         }
-        Button("Mostrar no Finder", systemImage: "magnifyingglass") { model.revealInFinder(node) }
-        Button("Abrir", systemImage: "arrow.up.forward.app") { model.openItem(node) }
-        Button("Copiar caminho", systemImage: "doc.on.doc") {
+        Button(L("Show in Finder", "Mostrar no Finder"), systemImage: "magnifyingglass") { model.revealInFinder(node) }
+        Button(L("Open", "Abrir"), systemImage: "arrow.up.forward.app") { model.openItem(node) }
+        Button(L("Copy Path", "Copiar caminho"), systemImage: "doc.on.doc") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(node.path, forType: .string)
         }
         if model.canTrash(node) {
             Divider()
-            Button("Mover para a Lixeira…", systemImage: "trash", role: .destructive) { model.confirmTrash(node) }
+            Button(L("Move to Trash…", "Mover para a Lixeira…"), systemImage: "trash", role: .destructive) { model.confirmTrash(node) }
         }
     }
 }

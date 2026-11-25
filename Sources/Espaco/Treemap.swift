@@ -105,7 +105,7 @@ enum TreemapBuilder {
                 }
             }
             if restCount > 0, let r = rects.last?.insetBy(dx: 1, dy: 1), r.width > 0.5, r.height > 0.5 {
-                tiles.append(Tile(id: nextID, node: nil, label: "\(Fmt.count(restCount)) itens menores", size: rest,
+                tiles.append(Tile(id: nextID, node: nil, label: L("\(Fmt.count(restCount)) smaller items", "\(Fmt.count(restCount)) itens menores"), size: rest,
                                   rect: r, depth: depth, category: .other, isFrame: false, hiddenCount: restCount))
                 nextID += 1
             }
@@ -269,10 +269,10 @@ struct HoverCard: View {
                     .foregroundStyle(tile.category.color)
                 Text(tile.label).font(.callout.weight(.semibold)).lineLimit(1)
             }
-            Text("\(Fmt.bytes(tile.size)) · \(Fmt.percent(tile.size, of: parentSize)) da pasta")
+            Text(L("\(Fmt.bytes(tile.size)) · \(Fmt.percent(tile.size, of: parentSize)) of folder", "\(Fmt.bytes(tile.size)) · \(Fmt.percent(tile.size, of: parentSize)) da pasta"))
                 .font(.caption).foregroundStyle(.secondary)
             if let n = tile.node, n.isDirectory {
-                Text("\(Fmt.count(n.fileCount)) arquivos · duplo clique para abrir")
+                Text(L("\(Fmt.count(n.fileCount)) files · double-click to open", "\(Fmt.count(n.fileCount)) arquivos · duplo clique para abrir"))
                     .font(.caption2).foregroundStyle(.tertiary)
             }
         }

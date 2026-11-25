@@ -10,12 +10,12 @@ struct ScanLocation: Identifiable, Hashable {
     static var presets: [ScanLocation] {
         let home = NSHomeDirectory()
         var list: [ScanLocation] = [
-            ScanLocation(id: "mac", title: "Mac inteiro", symbol: "internaldrive", path: "/System/Volumes/Data"),
-            ScanLocation(id: "home", title: "Pasta pessoal", symbol: "house", path: home),
-            ScanLocation(id: "apps", title: "Aplicativos", symbol: "square.grid.2x2", path: "/Applications"),
-            ScanLocation(id: "downloads", title: "Downloads", symbol: "arrow.down.circle",
+            ScanLocation(id: "mac", title: L("Entire Mac", "Mac inteiro"), symbol: "internaldrive", path: "/System/Volumes/Data"),
+            ScanLocation(id: "home", title: L("Home folder", "Pasta pessoal"), symbol: "house", path: home),
+            ScanLocation(id: "apps", title: L("Applications", "Aplicativos"), symbol: "square.grid.2x2", path: "/Applications"),
+            ScanLocation(id: "downloads", title: L("Downloads", "Downloads"), symbol: "arrow.down.circle",
                          path: (home as NSString).appendingPathComponent("Downloads")),
-            ScanLocation(id: "library", title: "Biblioteca", symbol: "books.vertical",
+            ScanLocation(id: "library", title: L("Library", "Biblioteca"), symbol: "books.vertical",
                          path: (home as NSString).appendingPathComponent("Library")),
         ]
         let icloud = (home as NSString).appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs")
@@ -125,8 +125,8 @@ final class AppModel {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Analisar"
-        panel.message = "Escolha a pasta que você quer analisar"
+        panel.prompt = L("Analyze", "Analisar")
+        panel.message = L("Choose the folder you want to analyze", "Escolha a pasta que você quer analisar")
         if panel.runModal() == .OK, let url = panel.url {
             scan(ScanLocation(id: "custom:" + url.path, title: url.lastPathComponent,
                               symbol: "folder", path: url.path))
@@ -198,7 +198,7 @@ final class AppModel {
             }
             volume = VolumeInfo.current()
         } catch {
-            lastError = "Não foi possível mover “\(node.name)” para a Lixeira: \(error.localizedDescription)"
+            lastError = L("Couldn’t move “\(node.name)” to the Trash: \(error.localizedDescription)", "Não foi possível mover “\(node.name)” para a Lixeira: \(error.localizedDescription)")
         }
     }
 
