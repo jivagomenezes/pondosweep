@@ -1,0 +1,37 @@
+ESPAÇO — versão de teste
+========================
+
+PORTUGUÊS
+
+Requisitos: macOS 26 (Tahoe) ou mais recente. Funciona em Macs Apple Silicon e Intel.
+
+1. Arraste "Espaço" para a pasta Aplicativos (Applications).
+2. Abra o app. Na primeira vez o macOS vai bloquear, porque esta versão
+   de teste ainda não é assinada pela Apple. Clique em "OK" ou "Concluído".
+3. Vá em Ajustes do Sistema > Privacidade e Segurança, role até o fim e
+   clique em "Abrir Mesmo Assim" ao lado de "Espaço". Confirme com a sua senha.
+4. Para analisar o Mac inteiro: Ajustes do Sistema > Privacidade e Segurança >
+   Acesso Total ao Disco > ative "Espaço" (o app tem um botão que abre esse ajuste).
+
+O app só lê tamanhos de arquivos, não envia nada para a internet, e só move
+coisas para a Lixeira quando você confirma.
+
+Feedback: o que foi útil, o que confundiu, o que travou, e quanto pagaria.
+
+
+ENGLISH
+
+Requirements: macOS 26 (Tahoe) or later. Runs on Apple silicon and Intel Macs.
+
+1. Drag "Espaço" into the Applications folder.
+2. Open the app. The first time, macOS will block it because this test build
+   is not yet signed by Apple. Click "OK" or "Done".
+3. Go to System Settings > Privacy & Security, scroll to the bottom and click
+   "Open Anyway" next to "Espaço". Confirm with your password.
+4. To scan the whole Mac: System Settings > Privacy & Security >
+   Full Disk Access > turn on "Espaço" (the app has a button that opens it).
+
+The app only reads file sizes, sends nothing to the internet, and only moves
+items to the Trash after you confirm.
+
+Feedback: what was useful, what was confusing, what broke, and what you'd pay.

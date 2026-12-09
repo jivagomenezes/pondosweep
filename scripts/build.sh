@@ -1,11 +1,15 @@
 #!/bin/bash
-# Compila dist/Espaço.app (release, assinatura ad-hoc) e, com --install, copia para /Applications.
+# Compila dist/Espaço.app (release universal arm64+x86_64, assinatura ad-hoc).
+#   --install  copia para /Applications
+#   --dmg      gera dist/Espaco-<versão>.dmg para enviar a testers
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 APP="$ROOT/dist/Espaço.app"
 
-swift build -c release --product Espaco
+BUILD_ARGS=(-c release --product Espaco --arch arm64 --arch x86_64)
+swift build "${BUILD_ARGS[@]}"
+BIN="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)/Espaco"
 
 ICONSET="$ROOT/.build/Espaco.iconset"
 if [ ! -f "$ROOT/.build/Espaco.icns" ] || [ "$ROOT/scripts/make-icon.swift" -nt "$ROOT/.build/Espaco.icns" ]; then
@@ -16,7 +20,7 @@ fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$ROOT/.build/release/Espaco" "$APP/Contents/MacOS/Espaco"
+cp "$BIN" "$APP/Contents/MacOS/Espaco"
 strip -S "$APP/Contents/MacOS/Espaco"
 cp "$ROOT/.build/Espaco.icns" "$APP/Contents/Resources/Espaco.icns"
 cat > "$APP/Contents/Info.plist" <<'PLIST'
@@ -64,4 +68,18 @@ if [ "${1:-}" = "--install" ]; then
   rm -rf "/Applications/Espaço.app"
   ditto "$APP" "/Applications/Espaço.app"
   echo "Instalado em /Applications/Espaço.app"
+fi
+
+if [ "${1:-}" = "--dmg" ]; then
+  VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
+  DMG="$ROOT/dist/Espaco-$VERSION.dmg"
+  STAGE="$ROOT/.build/dmg"
+  rm -rf "$STAGE" "$DMG"
+  mkdir -p "$STAGE"
+  ditto "$APP" "$STAGE/Espaço.app"
+  ln -s /Applications "$STAGE/Applications"
+  cp "$ROOT/docs/TESTERS.txt" "$STAGE/Leia-me · Read me.txt"
+  hdiutil create -volname "Espaço" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
+  rm -rf "$STAGE"
+  echo "DMG criado em $DMG ($(du -h "$DMG" | cut -f1))"
 fi
