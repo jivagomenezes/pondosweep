@@ -173,33 +173,33 @@ struct AccessGateView: View {
             VStack(spacing: 6) {
                 Text(L("One switch instead of hundreds of questions", "Uma chave só, em vez de centenas de perguntas"))
                     .font(.title.weight(.semibold))
-                Text(L("macOS protects each app’s data separately. With Full Disk Access, Espaço sees everything at once and nothing else is asked.",
-                       "O macOS protege os dados de cada app separadamente. Com o Acesso Total ao Disco, o Espaço vê tudo de uma vez e nada mais é perguntado."))
+                Text(L("macOS protects each app’s data separately. With Full Disk Access, PondoSweep sees everything at once and nothing else is asked.",
+                       "O macOS protege os dados de cada app separadamente. Com o Acesso Total ao Disco, o PondoSweep vê tudo de uma vez e nada mais é perguntado."))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             VStack(alignment: .leading, spacing: 12) {
                 step(1, L("Click **Open Settings**.", "Clique em **Abrir Ajustes**."))
-                step(2, L("Turn on **Espaço** in the list. If it isn’t there, click **+** and choose it in Applications.",
-                          "Ligue o **Espaço** na lista. Se ele não aparecer, clique em **+** e escolha em Aplicativos."))
-                step(3, L("Come back here: the analysis starts by itself. If it doesn’t, click **Reopen Espaço**.",
-                          "Volte para cá: a análise começa sozinha. Se não começar, clique em **Reabrir o Espaço**."))
+                step(2, L("Turn on **PondoSweep** in the list. If it isn’t there, click **+** and choose it in Applications.",
+                          "Ligue o **PondoSweep** na lista. Se ele não aparecer, clique em **+** e escolha em Aplicativos."))
+                step(3, L("Come back here: the analysis starts by itself. If it doesn’t, click **Reopen PondoSweep**.",
+                          "Volte para cá: a análise começa sozinha. Se não começar, clique em **Reabrir o PondoSweep**."))
             }
             .frame(maxWidth: 460, alignment: .leading)
-            Text(.init(L("Already on but still blocked? Remove Espaço from the list with **–** and add it again: the permission belonged to an older version.",
-                   "Já está ligado e continua bloqueado? Tire o Espaço da lista com **–** e coloque de novo: a permissão era de uma versão antiga.")))
+            Text(.init(L("Already on but still blocked? Remove PondoSweep from the list with **–** and add it again: the permission belonged to an older version.",
+                   "Já está ligado e continua bloqueado? Tire o PondoSweep da lista com **–** e coloque de novo: a permissão era de uma versão antiga.")))
                 .font(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 460)
             HStack(spacing: 12) {
                 Button(L("Open Settings", "Abrir Ajustes"), systemImage: "gear") { model.openFullDiskAccessSettings() }
                     .buttonStyle(.glassProminent)
-                Button(L("Reopen Espaço", "Reabrir o Espaço"), systemImage: "arrow.clockwise") { model.relaunch() }
+                Button(L("Reopen PondoSweep", "Reabrir o PondoSweep"), systemImage: "arrow.clockwise") { model.relaunch() }
                     .buttonStyle(.glass)
             }
             .controlSize(.large)
-            Text(L("Espaço reads names and sizes, never the contents of your files. It has no network code, and its source is open.",
-                   "O Espaço lê nomes e tamanhos, nunca o conteúdo dos seus arquivos. Ele não tem código de rede, e o código-fonte é aberto."))
+            Text(L("PondoSweep reads names and sizes, never the contents of your files. It has no network code, and its source is open.",
+                   "O PondoSweep lê nomes e tamanhos, nunca o conteúdo dos seus arquivos. Ele não tem código de rede, e o código-fonte é aberto."))
                 .font(.callout).multilineTextAlignment(.center).frame(maxWidth: 460)
             Button(L("See exactly what it accesses", "Ver exatamente o que ele acessa")) { model.showAccessInfo = true }
                 .buttonStyle(.link)
@@ -208,7 +208,7 @@ struct AccessGateView: View {
         }
         .padding(36)
         .frame(maxWidth: 600)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .card(28)
         .padding(30)
     }
 
@@ -234,7 +234,7 @@ struct AccessBanner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .glassEffect(.regular.tint(.orange.opacity(0.15)), in: .rect(cornerRadius: 14))
+        .card(14, tint: .orange)
     }
 }
 
@@ -314,7 +314,7 @@ struct ProtectedAreasView: View {
 // MARK: - Transparência: o que o app acessa
 
 enum Project {
-    static let repository = URL(string: "https://github.com/jivagomenezes/espaco")!
+    static let repository = URL(string: "https://github.com/jivagomenezes/pondosweep")!
 }
 
 /// O mesmo texto do README (seção de transparência). Mudou o comportamento do app? Mude os dois.
@@ -324,7 +324,7 @@ struct AccessInfoView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(L("What Espaço accesses", "O que o Espaço acessa")).font(.title2.weight(.semibold))
+                Text(L("What PondoSweep accesses", "O que o PondoSweep acessa")).font(.title2.weight(.semibold))
                 Spacer()
                 Button(L("Done", "Concluído")) { dismiss() }.keyboardShortcut(.defaultAction)
             }
@@ -339,8 +339,8 @@ struct AccessInfoView: View {
                             .font(.callout.weight(.semibold))
                     }
                     item("eye", L("Reads", "Lê"),
-                         L("Name, type, size and folder of each file, plus the disk figures reported by Apple’s diskutil. This stays in memory and disappears when you quit.",
-                           "Nome, tipo, tamanho e pasta de cada arquivo, mais os números do disco informados pelo diskutil, da Apple. Isso fica na memória e some quando você fecha o app."))
+                         L("Name, type, size and folder of each file, plus the disk figures reported by Apple’s diskutil. This stays in memory and disappears when you quit. The only thing it saves is your preferred view.",
+                           "Nome, tipo, tamanho e pasta de cada arquivo, mais os números do disco informados pelo diskutil, da Apple. Isso fica na memória e some quando você fecha o app. A única coisa que ele grava é a sua visualização preferida."))
                     item("doc.text.magnifyingglass", L("Doesn’t read", "Não lê"),
                          L("The contents of your files: documents, photos, messages, emails or passwords.",
                            "O conteúdo dos seus arquivos: documentos, fotos, mensagens, e-mails ou senhas."))
@@ -351,8 +351,8 @@ struct AccessInfoView: View {
                          L("The only change it makes is moving an item to the Trash, one at a time and after you confirm. It never deletes for good and never empties the Trash.",
                            "A única mudança que ele faz é mover um item para a Lixeira, um por vez e depois de você confirmar. Nunca apaga de vez nem esvazia a Lixeira."))
                     item("exclamationmark.shield", L("What the permission really allows", "O que a permissão permite de verdade"),
-                         L("macOS has no “sizes only” option: Full Disk Access would let any app read protected files. The limits above come from Espaço’s code, which you can check and build yourself. The access is optional and you can turn it off at any time in System Settings.",
-                           "O macOS não tem uma opção “só tamanhos”: o Acesso Total ao Disco permitiria a qualquer app ler arquivos protegidos. Os limites acima vêm do código do Espaço, que você pode conferir e compilar. O acesso é opcional, e você pode desligá-lo quando quiser nos Ajustes."))
+                         L("macOS has no “sizes only” option: Full Disk Access would let any app read protected files. The limits above come from PondoSweep’s code, which you can check and build yourself. The access is optional and you can turn it off at any time in System Settings.",
+                           "O macOS não tem uma opção “só tamanhos”: o Acesso Total ao Disco permitiria a qualquer app ler arquivos protegidos. Os limites acima vêm do código do PondoSweep, que você pode conferir e compilar. O acesso é opcional, e você pode desligá-lo quando quiser nos Ajustes."))
                     Link(destination: Project.repository) {
                         Label(L("Check the source code", "Conferir o código-fonte"), systemImage: "chevron.left.forwardslash.chevron.right")
                     }

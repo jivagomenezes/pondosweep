@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Espaco",
+    name: "PondoSweep",
     platforms: [.macOS(.v26)],
-    products: [.executable(name: "Espaco", targets: ["Espaco"])],
+    products: [.executable(name: "PondoSweep", targets: ["PondoSweep"])],
     targets: [
         .executableTarget(
-            name: "Espaco",
+            name: "PondoSweep",
             swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]

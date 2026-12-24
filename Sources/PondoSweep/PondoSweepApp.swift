@@ -2,16 +2,16 @@ import AppKit
 import SwiftUI
 
 @main
-struct EspacoApp: App {
+struct PondoSweepApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
 
     var body: some Scene {
-        Window("Espaço", id: "main") {
+        Window("PondoSweep", id: "main") {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 1000, minHeight: 640)
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(model.viewMode == .map ? .dark : nil)
         }
         .defaultSize(width: 1360, height: 860)
         .windowToolbarStyle(.unified)
@@ -24,8 +24,15 @@ struct EspacoApp: App {
                 Button(L("Enclosing Folder", "Pasta de cima")) { model.goUp() }
                     .keyboardShortcut(.upArrow, modifiers: .command)
             }
+            CommandGroup(before: .sidebar) {
+                Button(L("Map View", "Visão em mapa")) { model.viewMode = .map }
+                    .keyboardShortcut("1")
+                Button(L("Classic View", "Visão clássica")) { model.viewMode = .classic }
+                    .keyboardShortcut("2")
+                Divider()
+            }
             CommandGroup(replacing: .help) {
-                Button(L("What Espaço Accesses", "O que o Espaço acessa")) { model.showAccessInfo = true }
+                Button(L("What PondoSweep Accesses", "O que o PondoSweep acessa")) { model.showAccessInfo = true }
                 Link(L("Source Code on GitHub", "Código-fonte no GitHub"), destination: Project.repository)
             }
         }
@@ -35,7 +42,7 @@ struct EspacoApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     #if DIAGNOSTICS
     // Só em builds de diagnóstico (scripts/build.sh --diagnostics). Nunca no app distribuído: com Acesso
-    // Total ao Disco, outro programa poderia chamar o Espaço por aqui e ler a lista de pastas protegidas.
+    // Total ao Disco, outro programa poderia chamar o PondoSweep por aqui e ler a lista de pastas protegidas.
     func applicationWillFinishLaunching(_ notification: Notification) {
         let args = CommandLine.arguments
         // --report <pasta> <saida.tsv> [MB mínimos]: grava tamanho de cada pasta/arquivo grande (usa as permissões do app)
@@ -81,6 +88,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
+        // Por padrão, uma janela sobreposta aberta (sheet) impede ⌘Q. Nenhuma daqui guarda trabalho a perder.
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { n in
+            let window = n.object as? NSWindow
+            MainActor.assumeIsolated { window?.preventsApplicationTerminationWhenModal = false }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

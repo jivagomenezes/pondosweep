@@ -1,42 +1,46 @@
-ESPAÇO — versão de teste
+PONDOSWEEP — versão de teste
 ========================
 
 PORTUGUÊS
 
+Já tinha o "Espaço"? É o mesmo app com nome novo: apague o antigo.
+
 Requisitos: macOS 26 (Tahoe) ou mais recente. Funciona em Macs Apple Silicon e Intel.
 
-1. Arraste "Espaço" para a pasta Aplicativos (Applications).
+1. Arraste "PondoSweep" para a pasta Aplicativos (Applications).
 2. Abra o app. Na primeira vez o macOS vai bloquear, porque esta versão
    de teste ainda não é assinada pela Apple. Clique em "OK" ou "Concluído".
 3. Vá em Ajustes do Sistema > Privacidade e Segurança, role até o fim e
-   clique em "Abrir Mesmo Assim" ao lado de "Espaço". Confirme com a sua senha.
+   clique em "Abrir Mesmo Assim" ao lado de "PondoSweep". Confirme com a sua senha.
 4. Para analisar o Mac inteiro: Ajustes do Sistema > Privacidade e Segurança >
-   Acesso Total ao Disco > ative "Espaço" (o app tem um botão que abre esse ajuste).
+   Acesso Total ao Disco > ative "PondoSweep" (o app tem um botão que abre esse ajuste).
 
 O app lê nomes e tamanhos, nunca o conteúdo dos arquivos. Não envia nada para a
 internet e só move coisas para a Lixeira quando você confirma. O passo 4 é
-opcional. Ao instalar uma versão nova, tire o Espaço da lista do passo 4 com "–"
-e coloque de novo. No app, veja "O que o Espaço acessa" na barra lateral.
+opcional. Ao instalar uma versão nova, tire o PondoSweep da lista do passo 4 com "–"
+e coloque de novo. No app, veja "O que ele acessa" na barra lateral.
 
 Feedback: o que foi útil, o que confundiu, o que travou, e quanto pagaria.
 
 
 ENGLISH
 
+Had "Espaço"? This is the same app with a new name: delete the old one.
+
 Requirements: macOS 26 (Tahoe) or later. Runs on Apple silicon and Intel Macs.
 
-1. Drag "Espaço" into the Applications folder.
+1. Drag "PondoSweep" into the Applications folder.
 2. Open the app. The first time, macOS will block it because this test build
    is not yet signed by Apple. Click "OK" or "Done".
 3. Go to System Settings > Privacy & Security, scroll to the bottom and click
-   "Open Anyway" next to "Espaço". Confirm with your password.
+   "Open Anyway" next to "PondoSweep". Confirm with your password.
 4. To scan the whole Mac: System Settings > Privacy & Security >
-   Full Disk Access > turn on "Espaço" (the app has a button that opens it).
+   Full Disk Access > turn on "PondoSweep" (the app has a button that opens it).
 
 The app reads names and sizes, never the contents of your files. It sends
 nothing to the internet and only moves items to the Trash after you confirm.
-Step 4 is optional. When you install a new version, remove Espaço from the list
-in step 4 with "–" and add it again. In the app, see "What Espaço Accesses" in
+Step 4 is optional. When you install a new version, remove PondoSweep from the list
+in step 4 with "–" and add it again. In the app, see "What It Accesses" in
 the sidebar.
 
 Feedback: what was useful, what was confusing, what broke, and what you'd pay.

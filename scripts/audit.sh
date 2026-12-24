@@ -1,7 +1,7 @@
 #!/bin/bash
 # Checks the claims in the README: no network code, no reading of file contents, short list of side effects.
 #   scripts/audit.sh                 checks the source
-#   scripts/audit.sh "Espaço.app"    also checks a built app
+#   scripts/audit.sh "PondoSweep.app"    also checks a built app
 set -euo pipefail
 APP="${1:-}"; [ -n "$APP" ] && APP="$(cd "$APP" && pwd)"
 cd "$(dirname "$0")/.."
@@ -25,11 +25,12 @@ only "moves to the Trash in one place" 'trashItem\(' 1
 only "runs one external tool" 'Process\(\)' 1
 only "that tool is Apple's diskutil" 'executableURL = URL\(fileURLWithPath: "/usr/sbin/diskutil"\)' 1
 only "writes a file only in diagnostics builds" '\.write\(' 1
+only "saves one preference (map or classic view)" 'UserDefaults\.standard\.set\(' 1
 only "opens a descriptor only to test access" 'Darwin\.open\(' 1
 
 if [ -n "$APP" ]; then
   echo "== App: $APP"
-  BIN="$APP/Contents/MacOS/Espaco"
+  BIN="$APP/Contents/MacOS/PondoSweep"
   # Whole outputs first: with pipefail, `cmd | grep -q` can fail just because grep stopped early.
   libs=$(otool -L "$BIN"); symbols=$(nm -u "$BIN"); text=$(strings -a - "$BIN")
   signature=$(codesign -dv "$APP" 2>&1); entitlements=$(codesign -d --entitlements - "$APP" 2>/dev/null || true)

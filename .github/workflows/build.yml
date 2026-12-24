@@ -19,4 +19,4 @@ jobs:
       - name: Build
         run: bash scripts/build.sh
       - name: Audit the app
-        run: scripts/audit.sh "dist/Espaço.app"
+        run: scripts/audit.sh "dist/PondoSweep.app"

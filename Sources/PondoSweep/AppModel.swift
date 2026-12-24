@@ -57,6 +57,10 @@ final class AppModel {
     var isPartial = false
     var showProtected = false
     var showAccessInfo = false
+    /// Única coisa que o app grava: a visualização preferida.
+    var viewMode = ViewMode(rawValue: UserDefaults.standard.string(forKey: "viewMode") ?? "") ?? .map {
+        didSet { UserDefaults.standard.set(viewMode.rawValue, forKey: "viewMode") }
+    }
     var scanStarted = Date()
 
     /// Muda sempre que a árvore muda (ex.: algo foi para a Lixeira), para redesenhar.

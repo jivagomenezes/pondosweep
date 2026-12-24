@@ -16,7 +16,7 @@ struct ContentView: View {
         } detail: {
             DetailView()
                 .stableColumn(minWidth: 380)
-                .inspector(isPresented: $showInspector) {
+                .inspector(isPresented: Binding(get: { showInspector && model.viewMode == .map }, set: { showInspector = $0 })) {
                     InspectorView()
                         .stableColumn(minWidth: 280)
                         .inspectorColumnWidth(min: 300, ideal: 360, max: 460)
@@ -30,10 +30,17 @@ struct ContentView: View {
             ToolbarItemGroup(placement: .navigation) {
                 Button { model.goUp() } label: { Image(systemName: "chevron.left") }
                     .help(L("Go to the enclosing folder", "Voltar para a pasta de cima"))
-                    .disabled(model.current?.parent == nil)
+                    .disabled(model.current?.parent == nil || model.viewMode == .classic)
             }
             ToolbarItem(placement: .principal) {
-                BreadcrumbView()
+                if model.viewMode == .map { BreadcrumbView() } else { ToolbarTitle(model.root?.name ?? "PondoSweep") }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Picker(L("View", "Visualização"), selection: $model.viewMode) {
+                    ForEach(ViewMode.allCases) { Label($0.label, systemImage: $0.symbol).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .help(L("Map (⌘1) or Classic tree (⌘2)", "Mapa (⌘1) ou árvore clássica (⌘2)"))
             }
             ToolbarItemGroup(placement: .primaryAction) {
                 if model.state == .scanning {
@@ -43,6 +50,7 @@ struct ContentView: View {
                         .disabled(model.location == nil)
                 }
                 Button(L("Details", "Detalhes"), systemImage: "sidebar.trailing") { showInspector.toggle() }
+                    .disabled(model.viewMode == .classic)
             }
         }
         .confirmationDialog(
@@ -110,7 +118,7 @@ struct SidebarView: View {
             }
             Section(L("Transparency", "Transparência")) {
                 Button { model.showAccessInfo = true } label: {
-                    Label(L("What Espaço Accesses", "O que o Espaço acessa"), systemImage: "hand.raised")
+                    Label(L("What It Accesses", "O que ele acessa"), systemImage: "hand.raised")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                 }
@@ -159,7 +167,7 @@ struct DiskCard: View {
                 .foregroundStyle(.secondary)
             }
             .padding(12)
-            .glassEffect(.regular, in: .rect(cornerRadius: 16))
+            .card(16)
         }
     }
 }
@@ -184,6 +192,21 @@ struct CapacityBar: View {
 
 // MARK: - Migalhas (caminho)
 
+/// Título com respiro dentro da cápsula da barra. Cresce com o nome e corta no meio se for longo demais.
+struct ToolbarTitle: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text)
+            .font(.headline)
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .padding(.horizontal, 16)
+            .frame(minWidth: 110, maxWidth: 420)
+            .help(text)
+    }
+}
+
 struct BreadcrumbView: View {
     @Environment(AppModel.self) private var model
 
@@ -202,11 +225,11 @@ struct BreadcrumbView: View {
                             .lineLimit(1)
                     }
                 }
-                .padding(.horizontal, 10)
+                .padding(.horizontal, 16)
             }
             .frame(maxWidth: 520)
         } else {
-            Text("Espaço").font(.headline)
+            ToolbarTitle("PondoSweep")
         }
     }
 }
@@ -218,7 +241,7 @@ struct DetailView: View {
 
     var body: some View {
         ZStack {
-            BackdropView()
+            if model.viewMode == .map { BackdropView() }
             switch model.state {
             case .idle:
                 WelcomeView()
@@ -227,7 +250,9 @@ struct DetailView: View {
             case .scanning:
                 ScanningView()
             case .done:
-                if let cur = model.current {
+                if model.viewMode == .classic, let root = model.root {
+                    ClassicView(root: root)
+                } else if let cur = model.current {
                     VStack(spacing: 14) {
                         SummaryStrip(node: cur)
                         if model.isPartial {
@@ -330,7 +355,7 @@ struct ScanningView: View {
                 .buttonStyle(.glass)
         }
         .padding(36)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28))
+        .card(28)
         .padding(40)
     }
 }
