@@ -28,6 +28,7 @@ struct ScanLocation: Identifiable, Hashable {
 
 enum ScanState {
     case idle
+    case needsAccess
     case scanning
     case done
 }
@@ -48,7 +49,14 @@ final class AppModel {
     var scannedFiles = 0
     var scannedBytes: Int64 = 0
     var currentPath = ""
-    var unreadableCount = 0
+    var lockedAreas: [LockedArea] = []
+    var breakdown: DiskBreakdown?
+    /// Bytes de clones e hard links que não foram contados de novo.
+    var sharedBytes: Int64 = 0
+    /// A última análise foi feita sem Acesso Total, num lugar que precisava dele.
+    var isPartial = false
+    var showProtected = false
+    var showAccessInfo = false
     var scanStarted = Date()
 
     /// Muda sempre que a árvore muda (ex.: algo foi para a Lixeira), para redesenhar.
@@ -60,12 +68,21 @@ final class AppModel {
     private var counter: ScanCounter?
     private var scanTask: Task<Void, Never>?
     private var pollTask: Task<Void, Never>?
+    private var accessTask: Task<Void, Never>?
 
     // MARK: Varredura
 
-    func scan(_ loc: ScanLocation) {
+    func scan(_ loc: ScanLocation, allowPartial: Bool = false) {
         cancelScan()
         location = loc
+        let fullAccess = DiskAccess.hasFull
+        let needed = DiskAccess.isNeeded(for: loc.path)
+        if needed && !fullAccess && !allowPartial {
+            waitForAccess(loc)
+            return
+        }
+        isPartial = needed && !fullAccess
+        options.fullAccess = fullAccess
         root = nil
         current = nil
         selected = nil
@@ -73,7 +90,8 @@ final class AppModel {
         state = .scanning
         scannedFiles = 0
         scannedBytes = 0
-        unreadableCount = 0
+        lockedAreas = []
+        breakdown = nil
         currentPath = loc.path
         scanStarted = Date()
 
@@ -90,22 +108,28 @@ final class AppModel {
                 self.scannedFiles = s.files
                 self.scannedBytes = s.bytes
                 self.currentPath = s.current
-                self.unreadableCount = s.unreadable
             }
         }
 
         scanTask = Task.detached(priority: .userInitiated) { [weak self] in
             let tree = await Scanner.scan(path: loc.path, displayName: name, options: opts, counter: counter)
-            await self?.finishScan(tree, counter: counter)
+            var disk: DiskBreakdown?
+            if loc.id == "mac", !counter.isCancelled {
+                disk = DiskBreakdown.load()
+                disk?.addBlocks(to: tree)
+            }
+            await self?.finishScan(tree, disk: disk, counter: counter)
         }
     }
 
-    private func finishScan(_ tree: FileNode, counter: ScanCounter) {
+    private func finishScan(_ tree: FileNode, disk: DiskBreakdown?, counter: ScanCounter) {
         guard !counter.isCancelled, counter === self.counter else { return }
         pollTask?.cancel()
         let s = counter.snapshot
         scannedFiles = s.files
-        unreadableCount = s.unreadable
+        lockedAreas = counter.lockedAreas
+        sharedBytes = counter.sharedBytes
+        breakdown = disk
         root = tree
         current = tree
         state = .done
@@ -117,7 +141,48 @@ final class AppModel {
         counter?.cancel()
         scanTask?.cancel()
         pollTask?.cancel()
-        if state == .scanning { state = root == nil ? .idle : .done }
+        accessTask?.cancel()
+        if state == .scanning || state == .needsAccess { state = root == nil ? .idle : .done }
+    }
+
+    // MARK: Acesso Total ao Disco
+
+    /// Mostra a tela que explica o acesso e começa a análise assim que ele for dado.
+    private func waitForAccess(_ loc: ScanLocation) {
+        state = .needsAccess
+        accessTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self else { return }
+                if DiskAccess.hasFull { self.scan(loc); return }
+            }
+        }
+    }
+
+    func requestAccess() {
+        if let location { scan(location) }
+    }
+
+    func scanWithoutAccess() {
+        if let location { scan(location, allowPartial: true) }
+    }
+
+    /// O macOS às vezes só aplica a permissão depois de reabrir o app; retoma a mesma análise.
+    func relaunch() {
+        let conf = NSWorkspace.OpenConfiguration()
+        conf.createsNewApplicationInstance = true
+        if let location { conf.arguments = ["--scan", location.path] }
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: conf) { _, error in
+            if error == nil { DispatchQueue.main.async { NSApp.terminate(nil) } }
+        }
+    }
+
+    func resumeFromLaunchArguments() {
+        let args = CommandLine.arguments
+        guard state == .idle, let i = args.firstIndex(of: "--scan"), i + 1 < args.count else { return }
+        let path = args[i + 1]
+        scan(ScanLocation.presets.first { $0.path == path }
+             ?? ScanLocation(id: "custom:" + path, title: (path as NSString).lastPathComponent, symbol: "folder", path: path))
     }
 
     func chooseFolder() {
@@ -165,7 +230,7 @@ final class AppModel {
     /// Só deixa mandar para a Lixeira o que está na sua pasta pessoal ou em /Applications,
     /// e nunca a pasta analisada inteira nem pastas de sistema da Biblioteca.
     func canTrash(_ node: FileNode) -> Bool {
-        guard node !== root else { return false }
+        guard node !== root, !node.isBlock else { return false }
         let p = node.path
         let home = NSHomeDirectory()
         let protected = [home, home + "/Library", home + "/Desktop", home + "/Documents", home + "/Downloads",

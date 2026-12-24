@@ -11,14 +11,20 @@ struct ContentView: View {
         @Bindable var model = model
         NavigationSplitView {
             SidebarView()
+                .stableColumn(minWidth: 200)
                 .navigationSplitViewColumnWidth(min: 210, ideal: 230, max: 280)
         } detail: {
             DetailView()
+                .stableColumn(minWidth: 380)
                 .inspector(isPresented: $showInspector) {
                     InspectorView()
+                        .stableColumn(minWidth: 280)
                         .inspectorColumnWidth(min: 300, ideal: 360, max: 460)
                 }
         }
+        .task { model.resumeFromLaunchArguments() }
+        .sheet(isPresented: $model.showProtected) { ProtectedAreasView() }
+        .sheet(isPresented: $model.showAccessInfo) { AccessInfoView() }
         .toolbar(removing: .title)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
@@ -58,6 +64,15 @@ struct ContentView: View {
     }
 }
 
+extension View {
+    /// Tamanho mínimo fixo para uma coluna da janela, qualquer que seja o conteúdo.
+    /// Sem isso, trocar o conteúdo durante o redesenho muda o mínimo da coluna, o AppKit
+    /// refaz as restrições da janela em laço e encerra o app (NSGenericException).
+    func stableColumn(minWidth: CGFloat) -> some View {
+        frame(minWidth: minWidth, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+    }
+}
+
 // MARK: - Barra lateral
 
 struct SidebarView: View {
@@ -87,6 +102,15 @@ struct SidebarView: View {
                     model.chooseFolder()
                 } label: {
                     Label(L("Choose Folder…", "Escolher pasta…"), systemImage: "folder.badge.plus")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 3)
+            }
+            Section(L("Transparency", "Transparência")) {
+                Button { model.showAccessInfo = true } label: {
+                    Label(L("What Espaço Accesses", "O que o Espaço acessa"), systemImage: "hand.raised")
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(.rect)
                 }
@@ -198,13 +222,15 @@ struct DetailView: View {
             switch model.state {
             case .idle:
                 WelcomeView()
+            case .needsAccess:
+                AccessGateView()
             case .scanning:
                 ScanningView()
             case .done:
                 if let cur = model.current {
                     VStack(spacing: 14) {
                         SummaryStrip(node: cur)
-                        if model.unreadableCount > 0 && model.location?.id == "mac" {
+                        if model.isPartial {
                             AccessBanner()
                         }
                         TreemapView(node: cur)
@@ -320,23 +346,6 @@ struct StatView: View {
     }
 }
 
-struct AccessBanner: View {
-    @Environment(AppModel.self) private var model
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "lock.shield").foregroundStyle(.orange)
-            Text(.init(L("\(model.unreadableCount) folders couldn’t be read. To see everything, give Espaço **Full Disk Access** and analyze again.", "\(model.unreadableCount) pastas não puderam ser lidas. Para ver tudo, dê **Acesso Total ao Disco** ao Espaço e analise de novo.")))
-                .font(.callout)
-            Spacer()
-            Button(L("Open Settings", "Abrir Ajustes")) { model.openFullDiskAccessSettings() }
-                .buttonStyle(.glass)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .glassEffect(.regular.tint(.orange.opacity(0.15)), in: .rect(cornerRadius: 14))
-    }
-}
-
 /// Faixa com o total da pasta e a divisão por tipo de arquivo.
 struct SummaryStrip: View {
     @Environment(AppModel.self) private var model
@@ -356,13 +365,12 @@ struct SummaryStrip: View {
                     Text(L("\(Fmt.count(node.fileCount)) files", "\(Fmt.count(node.fileCount)) arquivos")).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if model.location?.id == "mac", node === model.root, let v = model.volume {
-                    let hidden = max(0, v.used - node.size)
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(L("\(Fmt.bytes(hidden)) not analyzed", "\(Fmt.bytes(hidden)) fora da análise")).font(.callout.weight(.semibold))
-                        Text(L("macOS, snapshots and protected folders", "macOS, snapshots e pastas sem acesso")).font(.caption).foregroundStyle(.secondary)
+                if node === model.root, !model.lockedAreas.isEmpty {
+                    Button(L("\(model.lockedAreas.count) protected areas", "\(model.lockedAreas.count) áreas protegidas"), systemImage: "lock.shield") {
+                        model.showProtected = true
                     }
-                    .help(L("Difference between the space used on disk and what the app could read: macOS itself, local Time Machine snapshots, virtual memory and protected folders.", "Diferença entre o espaço usado no disco e o que o app conseguiu ler: sistema, snapshots locais do Time Machine, memória virtual e pastas protegidas."))
+                    .buttonStyle(.glass)
+                    .help(L("See which folders were left out and why", "Ver quais pastas ficaram de fora e por quê"))
                 }
             }
             GeometryReader { g in
@@ -380,7 +388,7 @@ struct SummaryStrip: View {
             .frame(height: 10)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 14) {
-                    ForEach(cats.prefix(9), id: \.0) { c, s in
+                    ForEach(cats.prefix(10), id: \.0) { c, s in
                         HStack(spacing: 5) {
                             Circle().fill(c.color).frame(width: 8, height: 8)
                             Text(c.label).font(.caption)
@@ -436,12 +444,22 @@ struct SelectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: node.path))
-                    .resizable().frame(width: 40, height: 40)
+                if node.isBlock {
+                    Image(systemName: node.category.symbol).font(.title)
+                        .foregroundStyle(node.category.color).frame(width: 40, height: 40)
+                } else {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: node.path))
+                        .resizable().frame(width: 40, height: 40)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(node.name).font(.headline).lineLimit(2)
-                    Text(node.path).font(.caption2).foregroundStyle(.secondary)
-                        .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                    if let note = node.note {
+                        Text(note).font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(DiskAccess.logical(node.path)).font(.caption2).foregroundStyle(.secondary)
+                            .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                    }
                 }
             }
             HStack {
@@ -461,7 +479,11 @@ struct SelectionCard: View {
                     if node.canDrillDown {
                         Button(L("Open", "Abrir"), systemImage: "arrow.down.right.circle") { model.open(node) }
                     }
-                    Button("Finder", systemImage: "magnifyingglass") { model.revealInFinder(node) }
+                    if node.isBlock {
+                        Button(L("What was left out", "O que ficou de fora"), systemImage: "lock.shield") { model.showProtected = true }
+                    } else {
+                        Button("Finder", systemImage: "magnifyingglass") { model.revealInFinder(node) }
+                    }
                     Spacer()
                     if model.canTrash(node) {
                         Button(L("Trash", "Lixeira"), systemImage: "trash", role: .destructive) { model.confirmTrash(node) }
@@ -587,6 +609,14 @@ struct ItemActions: View {
         if node.canDrillDown {
             Button(L("Open in Map", "Abrir no mapa"), systemImage: "arrow.down.right.circle") { model.open(node) }
         }
+        if node.isBlock {
+            Button(L("What was left out", "O que ficou de fora"), systemImage: "lock.shield") { model.showProtected = true }
+        } else {
+            fileActions
+        }
+    }
+
+    @ViewBuilder private var fileActions: some View {
         Button(L("Show in Finder", "Mostrar no Finder"), systemImage: "magnifyingglass") { model.revealInFinder(node) }
         Button(L("Open", "Abrir"), systemImage: "arrow.up.forward.app") { model.openItem(node) }
         Button(L("Copy Path", "Copiar caminho"), systemImage: "doc.on.doc") {

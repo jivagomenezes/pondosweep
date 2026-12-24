@@ -1,0 +1,22 @@
+name: Build and audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit the source
+        run: scripts/audit.sh
+      - name: Build
+        run: bash scripts/build.sh
+      - name: Audit the app
+        run: scripts/audit.sh "dist/Espaço.app"

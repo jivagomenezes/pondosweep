@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - Categorias
 
 enum FileCategory: Int, CaseIterable, Identifiable {
-    case apps, videos, audio, images, documents, archives, dev, cache, other
+    case apps, videos, audio, images, documents, archives, dev, cache, other, system
 
     var id: Int { rawValue }
 
@@ -18,6 +18,7 @@ enum FileCategory: Int, CaseIterable, Identifiable {
         case .dev: L("Code & dependencies", "Código e dependências")
         case .cache: L("Caches", "Caches")
         case .other: L("Other", "Outros")
+        case .system: L("System & protected", "Sistema e protegido")
         }
     }
 
@@ -32,6 +33,7 @@ enum FileCategory: Int, CaseIterable, Identifiable {
         case .dev: "chevron.left.forwardslash.chevron.right"
         case .cache: "clock.arrow.circlepath"
         case .other: "square.stack.3d.up"
+        case .system: "lock.shield"
         }
     }
 
@@ -46,6 +48,7 @@ enum FileCategory: Int, CaseIterable, Identifiable {
         case .dev: Color(hue: 0.36, saturation: 0.55, brightness: 0.78)
         case .cache: Color(hue: 0.55, saturation: 0.20, brightness: 0.70)
         case .other: Color(hue: 0.62, saturation: 0.10, brightness: 0.62)
+        case .system: Color(hue: 0.62, saturation: 0.35, brightness: 0.48)
         }
     }
 
@@ -60,6 +63,7 @@ enum FileCategory: Int, CaseIterable, Identifiable {
         case .dev: (0.36, 0.55, 0.78)
         case .cache: (0.55, 0.20, 0.70)
         case .other: (0.62, 0.10, 0.62)
+        case .system: (0.62, 0.35, 0.48)
         }
     }
 
@@ -133,6 +137,9 @@ final class FileNode: Identifiable, Hashable, @unchecked Sendable {
     var category: FileCategory = .other
     var categorySizes: [Int64] = []
     var unreadable = false
+    /// Preenchido só nos blocos que não são arquivos (macOS, swap, áreas protegidas): explica o que são.
+    let note: String?
+    var isBlock: Bool { note != nil }
 
     var id: FileNode { self }
 
@@ -141,6 +148,27 @@ final class FileNode: Identifiable, Hashable, @unchecked Sendable {
         self.isDirectory = isDirectory
         self.isPackage = isPackage
         self.rootPath = rootPath
+        self.note = nil
+    }
+
+    /// Bloco sem arquivo correspondente, já com tamanho conhecido.
+    init(name: String, size: Int64, note: String) {
+        self.name = name
+        self.isDirectory = false
+        self.isPackage = false
+        self.rootPath = nil
+        self.note = note
+        self.size = size
+        self.category = .system
+    }
+
+    /// Acrescenta um bloco à raiz, depois de `finalize()`.
+    func addBlock(_ block: FileNode) {
+        block.parent = self
+        children.append(block)
+        children.sort { $0.size > $1.size }
+        size += block.size
+        categorySizes[block.category.rawValue] += block.size
     }
 
     static func == (a: FileNode, b: FileNode) -> Bool { a === b }
@@ -222,7 +250,7 @@ final class FileNode: Identifiable, Hashable, @unchecked Sendable {
         var all: [FileNode] = []
         var stack: [FileNode] = [self]
         while let n = stack.popLast() {
-            if n.isDirectory { stack.append(contentsOf: n.children) } else { all.append(n) }
+            if n.isDirectory { stack.append(contentsOf: n.children) } else if !n.isBlock { all.append(n) }
         }
         all.sort { $0.size > $1.size }
         return Array(all.prefix(limit))

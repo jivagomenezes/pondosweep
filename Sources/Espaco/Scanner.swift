@@ -6,21 +6,42 @@ final class ScanCounter: @unchecked Sendable {
     private var _files = 0
     private var _bytes: Int64 = 0
     private var _current = ""
-    private var _unreadable = 0
+    private var _locked: [LockedArea] = []
     private var _cancelled = false
+    private var _seenLinks = Set<UInt64>()
+    private var _seenClones = Set<Int64>()
+    private var _shared: Int64 = 0
+
+    /// Hard links e clones do APFS ocupam o disco uma vez só. Devolve true na segunda vez que o mesmo conteúdo aparece.
+    func alreadyCounted(link: UInt64?, clone: Int64?, size: Int64) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        var dup = false
+        if let link, !_seenLinks.insert(link).inserted { dup = true }
+        if !dup, let clone, !_seenClones.insert(clone).inserted { dup = true }
+        if dup { _shared += size }
+        return dup
+    }
+    var sharedBytes: Int64 { lock.lock(); defer { lock.unlock() }; return _shared }
 
     func add(files: Int, bytes: Int64) {
         lock.lock(); _files += files; _bytes += bytes; lock.unlock()
     }
     func setCurrent(_ p: String) { lock.lock(); _current = p; lock.unlock() }
-    func markUnreadable() { lock.lock(); _unreadable += 1; lock.unlock() }
+    func markLocked(_ path: String, _ reason: LockReason) {
+        let area = LockedArea(path: DiskAccess.logical(path), reason: reason)
+        lock.lock(); _locked.append(area); lock.unlock()
+    }
+    var lockedAreas: [LockedArea] {
+        lock.lock(); defer { lock.unlock() }
+        return _locked.sorted { $0.path < $1.path }
+    }
     func cancel() { lock.lock(); _cancelled = true; lock.unlock() }
 
     var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return _cancelled }
 
     var snapshot: (files: Int, bytes: Int64, current: String, unreadable: Int) {
         lock.lock(); defer { lock.unlock() }
-        return (_files, _bytes, _current, _unreadable)
+        return (_files, _bytes, _current, _locked.count)
     }
 }
 
@@ -28,12 +49,15 @@ struct ScanOptions: Sendable {
     /// Google Drive, OneDrive, Dropbox etc. (~/Library/CloudStorage). Listar essas pastas é lento
     /// porque o macOS consulta a nuvem, e os arquivos só "na nuvem" não ocupam disco.
     var includeCloudStorage = false
+    /// Sem Acesso Total ao Disco, pula as pastas protegidas em vez de disparar uma pergunta para cada app.
+    var fullAccess = false
 }
 
 enum Scanner {
     private static let keys: [URLResourceKey] = [
         .isDirectoryKey, .isSymbolicLinkKey, .isPackageKey,
         .totalFileAllocatedSizeKey, .fileAllocatedSizeKey, .volumeIdentifierKey,
+        .linkCountKey, .fileIdentifierKey, .mayShareFileContentKey, .fileContentIdentifierKey,
     ]
     private static let keySet = Set(keys)
 
@@ -43,16 +67,24 @@ enum Scanner {
         let vol = (try? rootURL.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
         let cloudPath = (NSHomeDirectory() as NSString).appendingPathComponent("Library/CloudStorage")
         await scanDirectory(root, url: rootURL, depth: 0, volume: vol,
-                            skipPath: options.includeCloudStorage ? nil : cloudPath, counter: counter)
+                            skipPath: options.includeCloudStorage ? nil : cloudPath,
+                            fullAccess: options.fullAccess, counter: counter)
         root.finalize()
         return root
     }
 
     private static func scanDirectory(_ node: FileNode, url: URL, depth: Int, volume: NSObject?,
-                                      skipPath: String?, counter: ScanCounter) async {
+                                      skipPath: String?, fullAccess: Bool, counter: ScanCounter) async {
         if counter.isCancelled { return }
-        if let skipPath, url.path == skipPath {
-            node.unreadable = false
+        let path = url.path
+        if let skipPath, DiskAccess.logical(path) == skipPath {
+            counter.markLocked(path, .cloud)
+            return
+        }
+        // depth 0 é o lugar que o usuário escolheu: aí uma única pergunta é esperada
+        if !fullAccess && depth > 0 && DiskAccess.isGuarded(path) {
+            node.unreadable = true
+            counter.markLocked(path, .fullDisk)
             return
         }
         let items: [URL]
@@ -60,10 +92,13 @@ enum Scanner {
             items = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: [])
         } catch {
             node.unreadable = true
-            counter.markUnreadable()
+            let posix = ((error as NSError).userInfo[NSUnderlyingErrorKey] as? NSError)?.code
+            // pasta apagada durante a análise não é pasta protegida
+            if posix == Int(ENOENT) { return }
+            counter.markLocked(path, posix == Int(EACCES) ? .admin : (fullAccess ? .system : .fullDisk))
             return
         }
-        if depth <= 4 { counter.setCurrent(url.path) }
+        if depth <= 4 { counter.setCurrent(DiskAccess.logical(path)) }
 
         var subdirs: [(FileNode, URL)] = []
         var files = 0
@@ -80,7 +115,11 @@ enum Scanner {
                 node.children.append(child)
                 subdirs.append((child, item))
             } else {
-                let size = Int64(rv.totalFileAllocatedSize ?? rv.fileAllocatedSize ?? 0)
+                var size = Int64(rv.totalFileAllocatedSize ?? rv.fileAllocatedSize ?? 0)
+                let link = (rv.linkCount ?? 1) > 1 ? rv.fileIdentifier : nil
+                let clone = rv.mayShareFileContent == true ? rv.fileContentIdentifier : nil
+                if size > 0, link != nil || clone != nil,
+                   counter.alreadyCounted(link: link, clone: clone, size: size) { size = 0 }
                 let child = FileNode(name: name, isDirectory: false)
                 child.size = size
                 child.category = FileCategory.forFile(name)
@@ -97,14 +136,14 @@ enum Scanner {
                 for (child, childURL) in subdirs {
                     group.addTask {
                         await scanDirectory(child, url: childURL, depth: depth + 1, volume: volume,
-                                            skipPath: skipPath, counter: counter)
+                                            skipPath: skipPath, fullAccess: fullAccess, counter: counter)
                     }
                 }
             }
         } else {
             for (child, childURL) in subdirs {
                 await scanDirectory(child, url: childURL, depth: depth + 1, volume: volume,
-                                    skipPath: skipPath, counter: counter)
+                                    skipPath: skipPath, fullAccess: fullAccess, counter: counter)
             }
         }
     }

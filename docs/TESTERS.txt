@@ -13,8 +13,10 @@ Requisitos: macOS 26 (Tahoe) ou mais recente. Funciona em Macs Apple Silicon e I
 4. Para analisar o Mac inteiro: Ajustes do Sistema > Privacidade e Segurança >
    Acesso Total ao Disco > ative "Espaço" (o app tem um botão que abre esse ajuste).
 
-O app só lê tamanhos de arquivos, não envia nada para a internet, e só move
-coisas para a Lixeira quando você confirma.
+O app lê nomes e tamanhos, nunca o conteúdo dos arquivos. Não envia nada para a
+internet e só move coisas para a Lixeira quando você confirma. O passo 4 é
+opcional. Ao instalar uma versão nova, tire o Espaço da lista do passo 4 com "–"
+e coloque de novo. No app, veja "O que o Espaço acessa" na barra lateral.
 
 Feedback: o que foi útil, o que confundiu, o que travou, e quanto pagaria.
 
@@ -31,7 +33,10 @@ Requirements: macOS 26 (Tahoe) or later. Runs on Apple silicon and Intel Macs.
 4. To scan the whole Mac: System Settings > Privacy & Security >
    Full Disk Access > turn on "Espaço" (the app has a button that opens it).
 
-The app only reads file sizes, sends nothing to the internet, and only moves
-items to the Trash after you confirm.
+The app reads names and sizes, never the contents of your files. It sends
+nothing to the internet and only moves items to the Trash after you confirm.
+Step 4 is optional. When you install a new version, remove Espaço from the list
+in step 4 with "–" and add it again. In the app, see "What Espaço Accesses" in
+the sidebar.
 
 Feedback: what was useful, what was confusing, what broke, and what you'd pay.

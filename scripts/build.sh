@@ -1,5 +1,9 @@
 #!/bin/bash
-# Compila dist/Espaço.app (release universal arm64+x86_64, assinatura ad-hoc).
+# Compila dist/Espaço.app (release universal arm64+x86_64).
+# Assinatura: usa o certificado "Apple Development" do Mac, se houver, para o macOS manter o
+# Acesso Total ao Disco entre versões (na assinatura ad-hoc cada build é "outro app").
+# O DMG sai sempre ad-hoc, porque o certificado de desenvolvimento expõe o e-mail da conta.
+#   --diagnostics  inclui os modos --report e --self-check (só para desenvolvimento; não distribua)
 #   --install  copia para /Applications
 #   --dmg      gera dist/Espaco-<versão>.dmg para enviar a testers
 set -euo pipefail
@@ -8,6 +12,7 @@ ROOT="$PWD"
 APP="$ROOT/dist/Espaço.app"
 
 BUILD_ARGS=(-c release --product Espaco --arch arm64 --arch x86_64)
+if [ "${1:-}" = "--diagnostics" ]; then BUILD_ARGS+=(-Xswiftc -DDIAGNOSTICS); fi
 swift build "${BUILD_ARGS[@]}"
 BIN="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)/Espaco"
 
@@ -32,8 +37,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>Espaço</string>
 <key>CFBundleDisplayName</key><string>Espaço</string>
 <key>CFBundleIconFile</key><string>Espaco</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>1.2</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleDevelopmentRegion</key><string>en</string>
 <key>CFBundleLocalizations</key><array><string>en</string><string>pt-BR</string><string>pt-PT</string><string>pt</string></array>
@@ -59,7 +64,13 @@ for lp in pt pt-BR pt-PT; do
 STR
 done
 mkdir -p "$APP/Contents/Resources/en.lproj"
-codesign --force --deep --sign - --identifier pt.local.Espaco "$APP"
+IDENTITY="-"
+if [ "${1:-}" != "--dmg" ]; then
+  IDENTITY=$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')
+  IDENTITY="${IDENTITY:--}"
+fi
+# Hardened runtime: impede que outro programa injete código no app e herde o Acesso Total ao Disco.
+codesign --force --options runtime --sign "$IDENTITY" --identifier pt.local.Espaco "$APP"
 echo "App criado em $APP"
 
 if [ "${1:-}" = "--install" ]; then
@@ -81,5 +92,6 @@ if [ "${1:-}" = "--dmg" ]; then
   cp "$ROOT/docs/TESTERS.txt" "$STAGE/Leia-me · Read me.txt"
   hdiutil create -volname "Espaço" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
   rm -rf "$STAGE"
+  (cd "$ROOT/dist" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256")
   echo "DMG criado em $DMG ($(du -h "$DMG" | cut -f1))"
 fi
